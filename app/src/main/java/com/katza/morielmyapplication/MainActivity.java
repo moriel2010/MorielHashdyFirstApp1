@@ -1,6 +1,6 @@
-
 package com.katza.morielmyapplication;
 
+import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -29,18 +29,24 @@ public class MainActivity extends AppCompatActivity implements
     ImageView btn_img1, btn_img2;
     SeekBar mySeekBar;
 
-    EditText etGuess;
     EditText etMin, etMax;
+    TextView tvGuess;
+    Button btnMinus10, btnMinus1, btnPlus1, btnPlus10;
 
     Button btnCheck, btnPlayAgain, btnStart;
 
     TextView tvResult, tvCount, tvHistory;
+    TextView ivTrophy;
 
     int count = 0;
     int secretNumber;
+    int currentGuess = 50;
 
-    int min;
-    int max;
+    int min = 1;
+    int max = 100;
+    int defaultResultColor;
+
+    static final int MAX_ATTEMPTS = 10;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,9 +63,14 @@ public class MainActivity extends AppCompatActivity implements
 
         mySwitch = findViewById(R.id.switch1);
 
-        etGuess = findViewById(R.id.etGuess);
         etMin = findViewById(R.id.etMin);
         etMax = findViewById(R.id.etMax);
+        tvGuess = findViewById(R.id.tvGuess);
+
+        btnMinus10 = findViewById(R.id.btnMinus10);
+        btnMinus1 = findViewById(R.id.btnMinus1);
+        btnPlus1 = findViewById(R.id.btnPlus1);
+        btnPlus10 = findViewById(R.id.btnPlus10);
 
         btnCheck = findViewById(R.id.btnCheck);
         btnPlayAgain = findViewById(R.id.btnPlayAgain);
@@ -68,6 +79,9 @@ public class MainActivity extends AppCompatActivity implements
         tvResult = findViewById(R.id.tvResult);
         tvCount = findViewById(R.id.tvCount);
         tvHistory = findViewById(R.id.tvHistory);
+        ivTrophy = findViewById(R.id.ivTrophy);
+
+        defaultResultColor = tvResult.getCurrentTextColor();
 
         mySeekBar.setOnSeekBarChangeListener(this);
         btnSendMessage.setOnClickListener(this);
@@ -78,39 +92,46 @@ public class MainActivity extends AppCompatActivity implements
         btnCheck.setOnClickListener(this);
         btnPlayAgain.setOnClickListener(this);
 
+        btnMinus10.setOnClickListener(this);
+        btnMinus1.setOnClickListener(this);
+        btnPlus1.setOnClickListener(this);
+        btnPlus10.setOnClickListener(this);
+
         mySwitch.setChecked(false);
 
-        btnSendMessage.setVisibility(View.GONE);
-        btnFollow.setVisibility(View.GONE);
+        btnSendMessage.setVisibility(View.INVISIBLE);
+        btnFollow.setVisibility(View.INVISIBLE);
+        ivTrophy.setVisibility(View.INVISIBLE);
 
         btn_img1.setAlpha(0f);
         btn_img2.setAlpha(1f);
 
         tvResult.setText("בחר טווח מספרים ולחץ על התחל משחק");
-        btnCheck.setEnabled(false);
+        setGuessControlsEnabled(false);
     }
 
     public void startGameFromRange() {
-
         String minText = etMin.getText().toString().trim();
         String maxText = etMax.getText().toString().trim();
 
         if (minText.isEmpty() || maxText.isEmpty()) {
             tvResult.setText("אנא הכנס את שני המספרים");
+            tvResult.setTextColor(Color.RED);
             return;
         }
 
         try {
             min = Integer.parseInt(minText);
             max = Integer.parseInt(maxText);
-
         } catch (NumberFormatException e) {
             tvResult.setText("אנא הכנס מספרים חוקיים");
+            tvResult.setTextColor(Color.RED);
             return;
         }
 
         if (min < 1 || max > 100 || min > max) {
             tvResult.setText("בחר טווח תקין בין 1 ל-100");
+            tvResult.setTextColor(Color.RED);
             return;
         }
 
@@ -118,115 +139,121 @@ public class MainActivity extends AppCompatActivity implements
     }
 
     public void startNewGame() {
-
         Random random = new Random();
-
         secretNumber = random.nextInt(max - min + 1) + min;
 
         count = 0;
+        currentGuess = (min + max) / 2;
 
-        tvCount.setText("מספר ניסיונות: 0");
+        tvGuess.setText(String.valueOf(currentGuess));
+        tvCount.setText("מספר ניסיונות: 0 / " + MAX_ATTEMPTS);
 
         tvResult.setText("נחש מספר בין " + min + " ל-" + max);
+        tvResult.setTextColor(defaultResultColor);
 
         tvHistory.setText("הניחושים הקודמים:\n");
 
-        etGuess.setText("");
+        ivTrophy.setVisibility(View.INVISIBLE);
+        setGuessControlsEnabled(true);
+    }
 
-        etGuess.setEnabled(true);
-        btnCheck.setEnabled(true);
+    private void changeGuess(int delta) {
+        currentGuess += delta;
 
-        btnPlayAgain.setVisibility(View.GONE);
+        if (currentGuess > max) {
+            currentGuess = max;
+        } else if (currentGuess < min) {
+            currentGuess = min;
+        }
+
+        tvGuess.setText(String.valueOf(currentGuess));
+    }
+
+    private void setGuessControlsEnabled(boolean enabled) {
+        btnMinus10.setEnabled(enabled);
+        btnMinus1.setEnabled(enabled);
+        btnPlus1.setEnabled(enabled);
+        btnPlus10.setEnabled(enabled);
+        btnCheck.setEnabled(enabled);
     }
 
     public void checkGuess() {
-
-        String guessText = etGuess.getText().toString().trim();
-
-        if (guessText.isEmpty()) {
-            tvResult.setText("אנא הכנס מספר חוקי");
-            return;
-        }
-
-        int guess;
-
-        try {
-            guess = Integer.parseInt(guessText);
-
-        } catch (NumberFormatException e) {
-            tvResult.setText("אנא הכנס מספר חוקי");
-            return;
-        }
-
-        if (guess < min || guess > max) {
-            tvResult.setText("אנא הכנס מספר בין " + min + " ל-" + max);
-            return;
-        }
-
         count++;
-
-        tvCount.setText("מספר ניסיונות: " + count);
+        tvCount.setText("מספר ניסיונות: " + count + " / " + MAX_ATTEMPTS);
 
         if (count == 1) {
-            tvHistory.setText("הניחושים הקודמים: " + guess);
+            tvHistory.setText("הניחושים הקודמים: " + currentGuess);
         } else {
-            tvHistory.append(", " + guess);
+            tvHistory.append(", " + currentGuess);
         }
 
-        if (guess > secretNumber) {
+        int distance = Math.abs(secretNumber - currentGuess);
 
-            tvResult.setText("המספר גדול מדי, נסה מספר קטן יותר ⬇️");
+        // 1. ניצחון (תקף גם בניסיון העשירי)
+        if (distance == 0) {
+            tvResult.setText("🏆 כל הכבוד! הצלחת לגלות ב-" + count + " צעדים!");
+            tvResult.setTextColor(Color.parseColor("#2E7D32"));
+            ivTrophy.setVisibility(View.VISIBLE);
+            setGuessControlsEnabled(false);
+            return;
+        }
 
-        } else if (guess < secretNumber) {
+        // 2. הפסד - נגמרו 10 הניסיונות
+        if (count >= MAX_ATTEMPTS) {
+            tvResult.setText("הפסדת! המספר שהוגרל הוא: " + secretNumber);
+            tvResult.setTextColor(Color.RED);
+            setGuessControlsEnabled(false);
+            return;
+        }
 
-            tvResult.setText("המספר קטן מדי, נסה מספר גדול יותר ⬆️");
+        // 3. ניחוש שגוי - כיוון + חם/קר בצבע אדום
+        String direction = (currentGuess > secretNumber) ? "המספר גדול מדי!" : "המספר קטן מדי!";
+        String temperature = getTemperatureHint(distance);
 
+        tvResult.setText(direction + " " + temperature);
+        tvResult.setTextColor(Color.RED);
+    }
+
+    private String getTemperatureHint(int distance) {
+        if (distance <= 5) {
+            return "🔥 רותח";
+        } else if (distance <= 10) {
+            return "☀️ חם";
+        } else if (distance <= 20) {
+            return "💧 קר";
         } else {
-
-            tvResult.setText("כל הכבוד! גילית את המספר הנכון ב-"
-                    + count + " צעדים!");
-
-            etGuess.setEnabled(false);
-            btnCheck.setEnabled(false);
-
-            btnPlayAgain.setVisibility(View.VISIBLE);
+            return "❄️ קפוא";
         }
     }
 
     @Override
     public void onClick(View view) {
-
         int id = view.getId();
 
         if (id == R.id.btnSendMessage) {
-
-            Toast.makeText(this, R.string.opening_chat,
-                    Toast.LENGTH_SHORT).show();
-
+            Toast.makeText(this, R.string.opening_chat, Toast.LENGTH_SHORT).show();
         } else if (id == R.id.btnFollow) {
-
-            Toast.makeText(this, R.string.started_following,
-                    Toast.LENGTH_SHORT).show();
-
+            Toast.makeText(this, R.string.started_following, Toast.LENGTH_SHORT).show();
             btnFollow.setText(R.string.following);
-
         } else if (id == R.id.btnStart) {
-
             startGameFromRange();
-
-        } else if (id == R.id.btnCheck) {
-
-            checkGuess();
-
         } else if (id == R.id.btnPlayAgain) {
-
-            startNewGame();
+            startGameFromRange();
+        } else if (id == R.id.btnCheck) {
+            checkGuess();
+        } else if (id == R.id.btnMinus10) {
+            changeGuess(-10);
+        } else if (id == R.id.btnMinus1) {
+            changeGuess(-1);
+        } else if (id == R.id.btnPlus1) {
+            changeGuess(1);
+        } else if (id == R.id.btnPlus10) {
+            changeGuess(10);
         }
     }
 
     @Override
     public void onProgressChanged(SeekBar seekBar, int i, boolean b) {
-
         float alpha = i / 100.0f;
         float alpha2 = 1.0f - alpha;
 
@@ -243,24 +270,15 @@ public class MainActivity extends AppCompatActivity implements
     }
 
     @Override
-    public void onCheckedChanged(@NonNull CompoundButton compoundButton,
-                                 boolean b) {
-
+    public void onCheckedChanged(@NonNull CompoundButton compoundButton, boolean b) {
         if (b) {
-
             btnSendMessage.setVisibility(View.VISIBLE);
             btnFollow.setVisibility(View.VISIBLE);
-
-            Toast.makeText(this, "true",
-                    Toast.LENGTH_SHORT).show();
-
+            Toast.makeText(this, "true", Toast.LENGTH_SHORT).show();
         } else {
-
             btnSendMessage.setVisibility(View.INVISIBLE);
             btnFollow.setVisibility(View.INVISIBLE);
-
-            Toast.makeText(this, "false",
-                    Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "false", Toast.LENGTH_SHORT).show();
         }
     }
 }
