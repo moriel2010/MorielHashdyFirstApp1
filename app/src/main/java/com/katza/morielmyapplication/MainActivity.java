@@ -108,6 +108,9 @@ public class MainActivity extends AppCompatActivity implements
 
         tvResult.setText("בחר טווח מספרים ולחץ על התחל משחק");
         setGuessControlsEnabled(false);
+        setGuessControlsAble(true);
+
+
     }
 
     public void startGameFromRange() {
@@ -129,14 +132,10 @@ public class MainActivity extends AppCompatActivity implements
             return;
         }
 
-        if (min < 1 || max > 100 || min > max) {
-            tvResult.setText("בחר טווח תקין בין 1 ל-100");
-            tvResult.setTextColor(Color.RED);
-            return;
-        }
 
         startNewGame();
     }
+
 
     public void startNewGame() {
         Random random = new Random();
@@ -155,6 +154,10 @@ public class MainActivity extends AppCompatActivity implements
 
         ivTrophy.setVisibility(View.INVISIBLE);
         setGuessControlsEnabled(true);
+        setGuessControlsAble(false);
+
+
+
     }
 
     private void changeGuess(int delta) {
@@ -168,6 +171,11 @@ public class MainActivity extends AppCompatActivity implements
 
         tvGuess.setText(String.valueOf(currentGuess));
     }
+    private void setGuessControlsAble(boolean able) {
+        etMax.setEnabled(able);
+        etMin.setEnabled(able);
+
+    }
 
     private void setGuessControlsEnabled(boolean enabled) {
         btnMinus10.setEnabled(enabled);
@@ -175,6 +183,8 @@ public class MainActivity extends AppCompatActivity implements
         btnPlus1.setEnabled(enabled);
         btnPlus10.setEnabled(enabled);
         btnCheck.setEnabled(enabled);
+        etMax.setEnabled(enabled);
+        etMin.setEnabled(enabled);
     }
 
     public void checkGuess() {
@@ -186,6 +196,8 @@ public class MainActivity extends AppCompatActivity implements
         } else {
             tvHistory.append(", " + currentGuess);
         }
+
+
 
         int distance = Math.abs(secretNumber - currentGuess);
 
@@ -203,6 +215,8 @@ public class MainActivity extends AppCompatActivity implements
             tvResult.setText("הפסדת! המספר שהוגרל הוא: " + secretNumber);
             tvResult.setTextColor(Color.RED);
             setGuessControlsEnabled(false);
+            setGuessControlsAble(true);
+
             return;
         }
 
